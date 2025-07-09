@@ -489,3 +489,53 @@ The full implementation for this example can be found in the project at:
 [DualScreenExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/DualScreenExample.kt)
 
 Also, look for the definition of the custom `MyPresentation` class and how `DisplayManager` is used to find displays.
+
+---
+
+## 6. Controlling Screen Rotation
+
+### Goal
+To programmatically change the orientation (e.g., portrait or landscape) of the SoluM Signage device's primary display to specific angles (0, 90, 180, or 270 degrees).
+
+### Scenario
+Digital signage content is often designed for a particular screen orientation (e.g., a tall advertisement for portrait mode, or a wide video for landscape mode). This example demonstrates how to enforce a specific screen rotation.
+
+### Code Hint
+This example uses the `Display.changeOrientation()` API included in the SoluM API library to set the screen rotation. It leverages standard Android `Surface.ROTATION_*` constants to define the target angle.
+
+#### 1) Implement Rotation Logic
+**To change the screen's orientation, you will call the `Display.changeOrientation()` method. This method typically requires the `Context`, the `Display ID` of the target screen (such as `android.view.Display.DEFAULT_DISPLAY` for the primary display), and the desired rotation constant.**
+
+```kotlin
+import android.content.Context
+import android.view.Surface // For Surface.ROTATION_* constants
+import android.view.Display as AndroidDisplaywith android.view.Display
+import com.solum.display.manager.Display
+
+// This function could be part of your Composable or a helper
+fun rotateScreen(context: Context, rotationValue: Int) {
+    // Call the SDK function to change the screen orientation.
+    // android.view.Display.DEFAULT_DISPLAY refers to the primary device display.
+    Display.changeOrientation(context, AndroidDisplay.DEFAULT_DISPLAY, rotationValue)
+    Log.i("ScreenRotationControl", "Attempted to set screen rotation to: $rotationValue")
+}
+
+// How it might be used in your UI (e.g., attached to buttons):
+Button(onClick = { rotateScreen(context, Surface.ROTATION_0) }) { Text("0") }
+Button(onClick = { rotateScreen(context, Surface.ROTATION_90) }) { Text("90") }
+Button(onClick = { rotateScreen(context, Surface.ROTATION_180) }) { Text("180") }
+Button(onClick = { rotateScreen(context, Surface.ROTATION_270) }) { Text("270") }
+```
+
+#### 2) Understanding Rotation Constants
+The `Surface.ROTATION_*` constants define standard screen orientations:
+
+* **`Surface.ROTATION_0`**: The display's natural orientation (usually portrait for phones, landscape for tablets/signage). Corresponds to 0 degrees.
+* **`Surface.ROTATION_90`**: Rotated 90 degrees **clockwise** from its natural orientation.
+* **`Surface.ROTATION_180`**: Rotated 180 degrees **clockwise**.
+* **`Surface.ROTATION_270`**: Rotated 270 degrees **clockwise** (or 90 degrees counter-clockwise).
+
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[RotateScreenExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/RotateScreenExample.kt)

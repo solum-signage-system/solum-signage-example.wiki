@@ -249,3 +249,243 @@ The full implementation for this example can be found in the project at:
 [ChangeVolumeExample](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/ChangeVolumeExample.kt)
 
 For comprehensive documentation on `AudioManager` and its methods like `setStreamVolume`, `getStreamVolume`, and `getStreamMaxVolume`, refer to the official Android Developers documentation for the [AudioManager class](https://developer.android.com/reference/android/media/AudioManager).
+
+---
+
+## 4. Controlling Audio Mute Status
+
+### Goal
+To programmatically toggle the mute state (mute/unmute) of a specific audio stream (e.g., music) on the SoluM Signage device.
+
+### Scenario
+A digital signage application might require a quick way to silence content audio for announcements, during scheduled maintenance, or in response to remote commands. This example demonstrates how to switch between muted and unmuted states.
+
+### Code Hint
+This example utilizes `AudioManager` to check and change the mute status of the `AudioManager.STREAM_MUSIC` stream, often displaying the current state and providing a toggle button.
+
+#### 1) Get AudioManager and Current Mute State
+First, obtain an instance of `AudioManager` and initialize a state variable with the current mute status of the desired audio stream.
+
+```kotlin
+import android.content.Context
+import android.media.AudioManager
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
+@Composable
+fun MuteExampleComposable(context: Context) { // Assuming context is passed or LocalContext is used
+    val audioManager = remember { context.getSystemService(AudioManager::class.java) }
+
+    // State to hold the current mute state for STREAM_MUSIC
+    var isMuted by remember { mutableStateOf(isMuted(audioManager, AudioManager.STREAM_MUSIC)) }
+
+    // UI elements like Text(if (isMuted) "Media Muted" else "Media Unmuted")
+    // And a Button(onClick = { setMuteStatus(audioManager, !isMuted); isMuted = !isMuted })
+}
+
+// Helper function to check if a stream is muted
+private fun isMuted(audioManager: AudioManager, streamType: Int = AudioManager.STREAM_MUSIC): Boolean =
+    audioManager.isStreamMute(streamType)
+```
+
+#### 2) Set Audio Mute Status
+To toggle the mute state, use `AudioManager.adjustStreamVolume()`. This method allows you to specifically mute or unmute a stream.
+
+```kotlin
+import android.media.AudioManager
+
+/**
+ * Sets the mute status for a specific audio stream.
+ * @param audioManager The AudioManager instance.
+ * @param mute True to mute the stream, false to unmute.
+ * @param streamType The audio stream type (defaults to STREAM_MUSIC).
+ */
+private fun setMuteStatus(audioManager: AudioManager, mute: Boolean, streamType: Int = AudioManager.STREAM_MUSIC) {
+    var flags = 0 // Initialize flags. See 'Controlling Device Volume' example for detailed flag explanation.
+
+    // Typically, you'd show UI feedback for user-initiated mute/unmute
+    val showSystemUi = true
+    if (showSystemUi) {
+        flags = flags or AudioManager.FLAG_SHOW_UI
+    }
+
+    // Use ADJUST_MUTE to mute or ADJUST_UNMUTE to unmute the stream
+    audioManager.adjustStreamVolume(
+        streamType,
+        if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
+        flags
+    )
+}
+
+// How it might be called (e.g., from a toggle button):
+// setMuteStatus(audioManager, true) // Mute the media stream
+// setMuteStatus(audioManager, false) // Unmute the media stream
+```
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[MuteExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/MuteExample.kt)
+
+Search for `AudioManager.isStreamMute` and `AudioManager.adjustStreamVolume` (with `ADJUST_MUTE`/`ADJUST_UNMUTE`) to see how mute functionality is managed.
+
+---
+
+## 5. Dual Screen Management
+
+### Goal
+To demonstrate how to detect multiple physical displays connected to the SoluM Signage device and render distinct Jetpack Compose UI content on a secondary display using Android's `Presentation` API.
+
+### Scenario
+SoluM has various digital signage systems with multiple screens. This example illustrates the fundamental approach to managing and rendering unique content across such a multi-display environment.
+
+### Understanding Android Presentation
+
+The [android.app.Presentation class](https://developer.android.com/reference/android/app/Presentation) is a specialized type of `Dialog` that allows an application to present unique content on a non-primary physical display. It's crucial for multi-screen applications, particularly in contexts like digital signage, where different information needs to be shown on separate screens simultaneously.
+
+Key aspects of `Presentation`:
+* **Secondary Display Target:** It's designed to specifically render UI on a secondary display (e.g., HDMI-connected monitor, wireless display).
+* **Separate Context and Theme:** A `Presentation` instance has its own `Display` context, meaning it will correctly inherit the theme and resources appropriate for that specific display.
+* **Lifecycle Management:** Although it's a `Dialog`, its lifecycle often needs to be carefully managed in sync with the primary Activity or Fragment that creates it, especially when hosting dynamic content like Jetpack Compose.
+* **Hosting Composables:** By using `ComposeView` within a `Presentation`, you can leverage the power of Jetpack Compose to build flexible UIs for secondary screens.
+
+### Code Hint
+This example uses Android's `DisplayManager` to find available displays and then utilizes the [Presentation class](https://developer.android.com/reference/android/app/Presentation) (a specialized `Dialog`) to show content on a non-primary display. It also demonstrates how to integrate Jetpack Compose into this `Presentation` by managing its lifecycle.
+
+#### 1) Detect Displays and Identify Primary/Secondary
+First, get the `DisplayManager` system service to enumerate all connected physical displays. Then, identify the primary display and the secondary display(s).
+
+```kotlin
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display // android.view.Display
+
+// Assuming 'context' is available
+val displayManager = context.getSystemService(Context.class.java) as DisplayManager
+
+// Get all displays connected to the device
+val allDisplays: Array<Display> = displayManager.displays
+
+// Helper functions (as seen in the example file) to find specific displays
+private fun getPrimaryDisplay(displays: Array<Display>): Display =
+    displays.first { it.displayId == Display.DEFAULT_DISPLAY }
+
+private fun getSecondaryDisplay(displays: Array<Display>): Display =
+    displays.first { it.displayId != Display.DEFAULT_DISPLAY } // Finds the first non-default display
+
+// Usage:
+val primaryDisplay = getPrimaryDisplay(allDisplays)
+Log.d("DualScreenExample", "Primary Display ID: ${primaryDisplay.displayId}")
+if (allDisplays.size > 1) {
+    val secondaryDisplay = getSecondaryDisplay(allDisplays)
+    Log.d("DualScreenExample", "Secondary Display ID: ${secondaryDisplay.displayId}")
+} else {
+    Log.d("DualScreenExample", "Only one display found.")
+}
+```
+
+#### 2) Create and Show a `Presentation` on the Secondary Display
+The `[Presentation class](https://developer.android.com/reference/android/app/Presentation)` is key for displaying content on secondary screens. You extend it to define your custom content.
+
+```kotlin
+import android.app.Presentation
+import android.os.Bundle
+import android.view.Display
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.lifecycle.setViewTreeSavedStateRegistryOwner
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.runtime.Composable
+
+// Custom Presentation subclass to host Compose content
+class MyPresentation(
+    private val lifecycleOwner: LifecycleOwner,
+    activityContext: Context,
+    display: Display
+) : Presentation(activityContext, display) {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val savedStateRegistryOwner = lifecycleOwner as SavedStateRegistryOwner
+
+        val composeView = ComposeView(context).apply { // 'context' here is Presentation's context
+            // Important: Set lifecycle, ViewModel, and SavedState owners for Compose compatibility
+            setViewTreeLifecycleOwner(lifecycleOwner)
+            setViewTreeViewModelStoreOwner(lifecycleOwner as? ViewModelStoreOwner)
+            setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+
+            setContent {
+                // Your app's theme and Composable content for the secondary screen
+                // Example: SolumSignageExampleTheme { PresentationContent() }
+            }
+        }
+        setContentView(composeView) // Set the ComposeView as the content of the Presentation
+    }
+
+    // @Composable private fun PresentationContent() { /* UI for secondary screen */ }
+}
+
+// How to create and show:
+val secondaryDisplay = getSecondaryDisplay(allDisplays) // From step 1
+val presentation = MyPresentation(lifecycleOwner, context, secondaryDisplay)
+presentation.show() // Display the content on the secondary screen
+```
+
+#### 3) Manage `Presentation` Lifecycle
+The `Presentation`'s visibility should typically align with the primary screen's lifecycle to prevent leaks or unexpected behavior. Use `DisposableEffect` and `LifecycleEventObserver` in Compose.
+
+```kotlin
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+
+// Inside a Composable that manages the Presentation (e.g., DualScreenExample composable)
+val lifecycleOwner = LocalLifecycleOwner.current
+var presentationForSecondaryDisplay: MyPresentation? = null // Declared outside DisposableEffect, can be managed by remember { mutableStateOf(...) }
+
+DisposableEffect(lifecycleOwner) {
+    // Assuming 'displays.size > 1' and 'getSecondaryDisplay' are handled
+    // Create the Presentation when the Composable enters composition
+    presentationForSecondaryDisplay = MyPresentation(
+        lifecycleOwner,
+        context, // 'context' from LocalContext
+        getSecondaryDisplay(displays) // assuming 'displays' is available
+    ).apply {
+        setOnDismissListener {
+            // Handle dismissal (e.g., secondary display disconnected), navigate back
+            navController.navigateUp()
+        }
+    }
+    presentationForSecondaryDisplay?.show() // Show the presentation
+
+    // Observe primary screen's lifecycle events (ON_START, ON_STOP)
+    val observer = LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_START) {
+            presentationForSecondaryDisplay?.show() // Show when primary screen starts
+        } else if (event == Lifecycle.Event.ON_STOP) {
+            presentationForSecondaryDisplay?.dismiss() // Dismiss when primary screen stops
+        }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+
+    // Clean up when the Composable leaves composition
+    onDispose {
+        lifecycleOwner.lifecycle.removeObserver(observer)
+        presentationForSecondaryDisplay?.dismiss() // Ensure presentation is dismissed
+    }
+}
+```
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[DualScreenExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/DualScreenExample.kt)
+
+Also, look for the definition of the custom `MyPresentation` class and how `DisplayManager` is used to find displays.

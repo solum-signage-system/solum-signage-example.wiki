@@ -6,8 +6,7 @@ This project showcases how to implement various digital signage solutions using 
 This sample is created to provide a code-level guide on how to use various features necessary for working with SoluM Signage.
 
 ## Table of Contents
-* [Installation Guide](#installation-guide)
-* [Usage](#usage)
-* [Examples](#examples)
-* [Troubleshooting](#troubleshooting)
-* [Frequently Asked Questions (FAQ)](#freuqently-asked-questions-faq)
+* [Installation Guide](Installation%20Guide)
+* [Examples](Examples)
+* [Troubleshooting](Troubleshooting)
+* [Frequently Asked Questions (FAQ)](Frequently%20Asked%20Questions)

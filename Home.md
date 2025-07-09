@@ -7,6 +7,7 @@ This sample is created to provide a code-level guide on how to use various featu
 
 ## Table of Contents
 * [Installation Guide](Installation%20Guide)
+* [Usage](Usage)
 * [Examples](Examples)
 * [Troubleshooting](Troubleshooting)
 * [Frequently Asked Questions (FAQ)](Frequently%20Asked%20Questions)

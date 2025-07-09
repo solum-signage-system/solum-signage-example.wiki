@@ -65,3 +65,93 @@ defaultScreenBrightnessOperation.value = minimum + ((maximum - minimum) * 0.6).t
 
 ### How to Find in Project
 You might find relevant code in a file like [ChangeDisplayAttributeExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/ChangeDisplayAttributeExample.kt)
+
+---
+
+## 2. Find Audio Output Devices
+
+### Goal
+To programmatically list and identify all available audio output devices connected to the SoluM Signage device, including general outputs and those specific to certain audio stream types (e.g., music).
+
+### Scenario
+A digital signage application might need to determine what audio hardware is connected (e.g., HDMI, built-in speaker, Bluetooth) to verify capabilities, route audio content appropriately, or provide diagnostic information. This example demonstrates how to discover these outputs.
+
+### Code Hint
+This example utilizes Android's `AudioManager` to retrieve information about connected audio output devices. It covers both a general discovery method and an API-level-specific method for querying devices capable of handling particular audio streams.
+
+#### 1) Get General Audio Output Devices
+Use `AudioManager.getDevices` with the `AudioManager.GET_DEVICES_OUTPUTS` flag to obtain a list of all currently recognized audio output devices. This provides a broad overview of available hardware.
+
+```kotlin
+import android.content.Context
+import android.media.AudioManager
+import android.media.AudioDeviceInfo
+
+// Assuming 'context' is available (e.g., from an Activity or Application)
+val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+// Retrieve all connected audio output devices
+val outputDevices: Array<AudioDeviceInfo> = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+
+Log.d("AudioOutputDiscovery", "General Audio Output Devices Found:")
+if (outputDevices.isNotEmpty()) {
+    for (device in outputDevices) {
+        // Log basic information: device type (converted to readable string) and product name
+        // 'toAudioOutputTypeString()' is an extension function defined in the example file for readability.
+        Log.d("AudioOutputDiscovery", "  Type: ${device.type.toAudioOutputTypeString()}, Name: ${device.productName}, ID: ${device.id}")
+    }
+} else {
+    Log.d("AudioOutputDiscovery", "  No general audio output devices found.")
+}
+```
+
+#### 2) Get Audio Output Devices for a Specific Stream Type (API 33+)
+For Android Tiramisu (API Level 33) and above, you can refine your search by querying for devices specifically capable of handling particular `AudioAttributes` (e.g., for playing music, alarms, or notifications). This is done using `AudioManager.getAudioDevicesForAttributes`.
+
+```kotlin
+import android.media.AudioAttributes
+import android.os.Build
+import androidx.annotation.RequiresApi
+
+// This helper function (as seen in the example file) maps stream types to AudioAttributes
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun getOutputDeviceForStreamType(context: Context, streamType: Int = AudioManager.STREAM_MUSIC): List<AudioDeviceInfo> {
+    val audioManager = context.getSystemService(AudioManager::class.java)
+
+    val usage = when (streamType) {
+        AudioManager.STREAM_MUSIC -> AudioAttributes.USAGE_MEDIA
+        // ... other stream type mappings like ALARM, RING, VOICE_CALL
+        else -> AudioAttributes.USAGE_UNKNOWN
+    }
+    val contentType = when (streamType) {
+        AudioManager.STREAM_MUSIC -> AudioAttributes.CONTENT_TYPE_MUSIC
+        // ... other content type mappings
+        else -> AudioAttributes.CONTENT_TYPE_UNKNOWN
+    }
+
+    val audioAttributes = AudioAttributes.Builder()
+        .setUsage(usage)
+        .setContentType(contentType)
+        .build()
+
+    // Retrieve devices matching the specified audio attributes
+    return audioManager.getAudioDevicesForAttributes(audioAttributes).toList()
+}
+
+// How this might be called in your application's logic:
+// (Ensure this call is wrapped in an API level check if not using @RequiresApi at the call site)
+ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+     val mediaOutputDevices = getOutputDeviceForStreamType(context, AudioManager.STREAM_MUSIC)
+     Log.d("AudioOutputDiscovery", "Media-specific Audio Output Devices (API 33+):")
+     if (mediaOutputDevices.isNotEmpty()) {
+         mediaOutputDevices.forEach { device ->
+             Log.d("AudioOutputDiscovery", "  Type: ${device.type.toAudioOutputTypeString()}, Name: ${device.productName}")
+         }
+     } else {
+         Log.d("AudioOutputDiscovery", "  No specific audio output devices found for media.")
+     }
+ }
+```
+
+### How to Find in Project
+You might find relevant code in a file like [FindAudioOutputDeviceExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/FindAudioOutputDeviceExample.kt)

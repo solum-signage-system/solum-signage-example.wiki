@@ -155,3 +155,97 @@ private fun getOutputDeviceForStreamType(context: Context, streamType: Int = Aud
 
 ### How to Find in Project
 You might find relevant code in a file like [FindAudioOutputDeviceExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/FindAudioOutputDeviceExample.kt)
+
+---
+
+## 3. Controlling Device Volume
+
+### Goal
+To programmatically control the audio volume of the SoluM Signage device for a specific audio stream (e.g., music), and understand how to manage associated system UI feedback.
+
+### Scenario
+A digital signage application needs to dynamically adjust audio output levels for background music, video content, or announcements. This adjustment might be based on ambient noise, time of day, or remote management commands. Sometimes it's desirable to show the standard Android volume UI, while other times it should be suppressed.
+
+### Code Hint
+This example demonstrates fetching current volume levels, setting new levels, and responding to user input (like keyboard arrows or a slider) to modify the volume of the `STREAM_MUSIC` audio stream.
+
+#### 1) Get AudioManager and Current Volume State
+First, obtain an instance of `AudioManager` and retrieve the current, maximum, and minimum volume levels for the desired stream type (e.g., `AudioManager.STREAM_MUSIC`).
+
+```kotlin
+import android.content.Context
+import android.media.AudioManager
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
+@Composable // Context for Compose example
+fun VolumeControlSetup(initialContext: Context) {
+    val context = LocalContext.current // For Compose environment
+    val audioManager = remember { context.getSystemService(AudioManager::class.java) }
+
+    // State for the current volume level, initialized with the current music stream volume
+    var volumeLevel by remember { mutableIntStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)) }
+    // State for the maximum volume level for the music stream
+    val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }
+    // State for the minimum volume level for the music stream (usually 0)
+    val minVolume = remember { audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC) }
+}
+```
+
+#### 2) Set Device Volume for a Stream
+To change the volume, use `AudioManager.setStreamVolume()`. This method takes the stream type, the new volume level, and a `flags` parameter to control UI feedback.
+
+```kotlin
+import android.media.AudioManager
+
+/**
+ * Sets the volume for a specific audio stream.
+ * @param audioManager The AudioManager instance.
+ * @param volumeLevel The desired volume level (must be within min/max range).
+ */
+private fun setVolume(audioManager: AudioManager, volumeLevel: Int) {
+    var flags = 0 // Initialize flags to 0 (no special behavior)
+
+    // Example: condition to show the system volume UI, default in this example is true
+    val showSystemUi = true
+    if (showSystemUi) {
+        flags = flags or AudioManager.FLAG_SHOW_UI // Add flag to show the system volume UI
+    }
+
+    // Set the volume for the music stream
+    audioManager.setStreamVolume(
+        AudioManager.STREAM_MUSIC, // Stream type (e.g., music, ring, alarm, etc.)
+        volumeLevel,               // Volume level to set
+        flags                      // Additional flags to control UI/sound feedback
+    )
+}
+
+// How it might be called in your app's logic (e.g., from a Slider's onValueChange or a button click):
+// val newVolume = (currentVolume + 1).coerceIn(minVolume..maxVolume) // Example of incrementing and clamping
+// setVolume(audioManager, newVolume)
+```
+
+#### 3) Understanding `flags` in `setStreamVolume`
+The `flags` parameter in `AudioManager.setStreamVolume()` allows for fine-grained control over the user experience when the volume changes. You can combine multiple flags using the bitwise OR (`|`) operator.
+
+* **`AudioManager.FLAG_SHOW_UI` (Default in example: `true`)**
+    * **Purpose:** Displays the system's standard volume UI (e.g., a volume slider overlay) when the volume is changed.
+    * **Use Case:** Ideal when users need visual feedback of volume adjustment. Set to `0` or omit if you want to silently adjust volume (e.g., for background processes or specific signage scenarios where UI should not pop up).
+
+* **`AudioManager.FLAG_PLAY_SOUND`**
+    * **Purpose:** Plays a sound effect (e.g., a "tick" sound) as the volume is adjusted.
+    * **Use Case:** Provides auditory feedback.
+
+* **`AudioManager.FLAG_BLUETOOTH_ABS_VOLUME`**
+    * **Purpose:** Used to set volume for Bluetooth A2DP devices using absolute volume control.
+
+By setting `flags = 0` (or omitting all flags), you can perform silent volume adjustments without any visual or auditory feedback to the user.
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[ChangeVolumeExample](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/ChangeVolumeExample.kt)
+
+For comprehensive documentation on `AudioManager` and its methods like `setStreamVolume`, `getStreamVolume`, and `getStreamMaxVolume`, refer to the official Android Developers documentation for the [AudioManager class](https://developer.android.com/reference/android/media/AudioManager).

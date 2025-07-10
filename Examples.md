@@ -680,3 +680,82 @@ The full implementation for this example can be found in the project at:
 [ChangeTimeZoneExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/ChangeTimeZoneExample.kt)
 
 ---
+
+## 8. Simulating Keyboard Input
+
+### Goal
+To programmatically simulate physical keyboard key presses (e.g., volume up/down, mute) on the SoluM Signage device, typically for controlling system-level functionalities.
+
+### Scenario
+For kiosk applications, unattended signage, or automated testing, simulating hardware key presses can be a powerful tool. This example demonstrates how to inject system-wide key events programmatically, allowing for remote control or triggering specific system behaviors without physical interaction.
+
+### Code Hint
+This example utilizes the `Input.injectInputEvent()` API to dispatch `KeyEvent` objects to the system. This allows the application to mimic actual key presses.
+
+#### 1) Understand Key Event Injection
+Injecting input events requires creating a `KeyEvent` object for both the `ACTION_DOWN` (key pressed) and `ACTION_UP` (key released) events to simulate a full key press. `SystemClock.uptimeMillis()` is used to get accurate event times.
+
+```kotlin
+import android.content.Context
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
+import com.solum.display.manager.Input // Assuming this is SoluM's Input class
+
+/**
+ * Injects a single key press event (down and then up) into the system.
+ * This effectively simulates a physical button press.
+ * @param context The application context.
+ * @param keyCode The key code to simulate (e.g., KeyEvent.KEYCODE_VOLUME_UP).
+ */
+private fun injectSingleKeyEvent(context: Context, keyCode: Int) {
+    val now = SystemClock.uptimeMillis() // Get current uptime in milliseconds
+
+    // Create a KeyEvent for the key press (ACTION_DOWN)
+    Input.injectInputEvent(context, KeyEvent(
+        now, // downTime: The time (in uptimeMillis) when this event occurred.
+        now, // eventTime: The time (in uptimeMillis) when this event occurred.
+        KeyEvent.ACTION_DOWN, // Action: Key is pressed down.
+        keyCode, // KeyCode: The key to inject (e.g., KEYCODE_VOLUME_UP).
+        0,       // repeatCount: Number of repeated key events. 0 for initial press.
+        0,       // metaState: State of meta keys (e.g., SHIFT, ALT).
+        KeyCharacterMap.VIRTUAL_KEYBOARD, // deviceId: ID of the virtual keyboard.
+        0,       // scancode: Hardware scancode.
+        0,       // flags: Additional key event flags.
+        InputDevice.SOURCE_UNKNOWN // source: Source of the input device.
+    ))
+
+    // Create a KeyEvent for the key release (ACTION_UP)
+    Input.injectInputEvent(context, KeyEvent(
+        now, // downTime
+        now, // eventTime
+        KeyEvent.ACTION_UP, // Action: Key is released.
+        keyCode,
+        0,
+        0,
+        KeyCharacterMap.VIRTUAL_KEYBOARD,
+        0,
+        0,
+        InputDevice.SOURCE_UNKNOWN
+    ))
+    Log.i("KeyboardInput", "Injected key event: $keyCode (DOWN then UP)")
+}
+
+// How it might be called in your UI (e.g., from buttons):
+coroutineScope.launch { injectSingleKeyEvent(context, KeyEvent.KEYCODE_VOLUME_UP) }
+coroutineScope.launch { injectSingleKeyEvent(context, KeyEvent.KEYCODE_VOLUME_DOWN) }
+coroutineScope.launch { injectSingleKeyEvent(context, KeyEvent.in.KEYCODE_VOLUME_MUTE) }
+```
+
+#### 2) Commonly Simulated KeyCodes
+For a comprehensive list of all possible key codes, refer to the official Android Developers documentation for the [KeyEvent class](https://developer.android.com/reference/android/view/KeyEvent). This example primarily demonstrates common volume control key presses:
+
+* **`KeyEvent.KEYCODE_VOLUME_UP`**: Simulates pressing the Volume Up button.
+* **`KeyEvent.KEYCODE_VOLUME_DOWN`**: Simulates pressing the Volume Down button.
+* **`KeyEvent.KEYCODE_VOLUME_MUTE`**: Simulates pressing a Mute button.
+* **Other potential KeyCodes**: `KEYCODE_HOME`, `KEYCODE_BACK`, `KEYCODE_POWER` (often requires higher privileges).
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[SimulateKeyboardInputExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/SimulateKeyboardInputExample.kt)

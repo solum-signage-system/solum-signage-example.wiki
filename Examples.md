@@ -539,3 +539,144 @@ The `Surface.ROTATION_*` constants define standard screen orientations:
 ### How to Find in Project
 The full implementation for this example can be found in the project at:
 [RotateScreenExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/RotateScreenExample.kt)
+
+---
+
+## 7. Changing Device Language
+
+### Goal
+To programmatically change the device's system language (locale) to one of the supported languages, affecting the application's displayed text and potentially the device's entire UI.
+
+### Scenario
+Digital signage devices may operate in diverse linguistic environments. This example demonstrates how to allow users or administrators to switch the device's language on-site, facilitating easier navigation, content display for various audiences, or specific regional deployments.
+
+### Code Hint
+This example utilizes standard Android `Locale` APIs combined with a SoluM SDK method to manage and set the device's language. It involves getting the current locale, presenting a list of supported languages, and applying the selected language via the SDK.
+
+#### 1) Get Current Device Locale
+Retrieve the current primary locale of the device's configuration. This is usually the language the device is currently operating in.
+
+```kotlin
+import android.content.Context
+import android.os.Build
+import java.util.Locale
+
+// Assuming 'context' is available
+private fun getCurrentDeviceLocale(context: Context): Locale {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        // For Android N (API 24) and above, get the primary locale from the locale list.
+        context.resources.configuration.locales[0]
+    } else {
+        // For older versions, get the deprecated single locale.
+        @Suppress("DEPRECATION")
+        context.resources.configuration.locale
+    }
+}
+
+// How it might be used in your Composable:
+var currentSelectedLocale by remember { mutableStateOf(getCurrentDeviceLocale(context)) }
+Text("Current language: ${currentSelectedLocale.getDisplayName(currentSelectedLocale)}")
+```
+
+#### 2) Set Device Locale Using SDK
+Use the specific SoluM SDK method (e.g., `com.solum.display.manager.Locale.setLocale`) to apply the chosen locale to the device. Note that changing the device locale often requires an Activity or application restart to take full effect across the system and other apps.
+
+```kotlin
+import android.content.Context
+import java.util.Locale
+
+/**
+ * Sets the device's locale using the provided SDK method.
+ * This function assumes `com.solum.display.manager.Locale.setLocale` is the correct
+ * way to change the application's or device's locale through your specific SDK.
+ *
+ * @param context The application context.
+ * @param locale The Locale to set.
+ */
+private fun setDeviceLocaleWithSDK(context: Context, locale: Locale) {
+    // Call the SDK's method to set the locale.
+    // The actual behavior (app-specific vs. system-wide, restart requirement) depends on this SDK call.
+    com.solum.display.manager.Locale.setLocale(context, locale.toLanguageTag())
+    // After this call, you might need to restart the Activity or app for changes to apply fully.
+}
+
+// How it might be called when a language is selected in the UI:
+// setDeviceLocaleWithSDK(context, selectedLocale)
+// currentSelectedLocale = selectedLocale // Update UI state
+```
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[ChangeLanguageExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/ChangeLanguageExample.kt)
+
+---
+
+## 8. Changing Device Time Zone
+
+### Goal
+To programmatically change the device's system time zone and observe its effect on time display, ensuring content scheduling and logging reflect local time correctly.
+
+### Scenario
+Digital signage devices are often deployed across various geographical locations, requiring accurate local timekeeping for scheduled content playback, data logging, or displaying local time information. This example demonstrates how to configure the device's time zone.
+
+### Code Hint 
+This example utilizes Android's `TimeZone` and `Calendar` classes, along with a SoluM SDK method, to manage and set the device's time zone. It includes displaying the current time zone, listing available time zones, and applying a selected time zone.
+
+#### 1) Get Current Time Zone and List Available Time Zones
+First, retrieve the device's currently configured time zone. Then, get a list of all available time zone IDs that the device supports.
+
+```kotlin
+import android.icu.util.TimeZone
+import android.content.Context
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
+@Composable
+fun TimeZoneControlSetup(initialContext: Context) { // Example for usage in a Composable
+    val context = LocalContext.current
+    // State for the currently selected time zone ID, initialized with the device's current time zone.
+    var currentSelectedTimeZoneId by remember { mutableStateOf(TimeZone.getDefault().id) }
+    // List of all available time zone IDs (e.g., "Asia/Seoul", "America/New_York")
+    val timeZoneIdList = remember { TimeZone.getAvailableIDs() }
+
+    // Your UI would typically list timeZoneIdList (e.g., in a LazyColumn)
+    // and display currentSelectedTimeZoneId.
+}
+
+// Helper function to get the device's current default time zone
+private fun getCurrentDeviceTimeZone(): TimeZone = TimeZone.getDefault()
+```
+
+#### 2) Set Device Time Zone Using SDK
+To change the time zone, use the specific SoluM SDK method (e.g., `com.solum.display.manager.TimeZone.setTimeZone`). Selecting a time zone from the `timeZoneIdList` will provide the necessary ID string.
+
+```kotlin
+import android.content.Context
+
+/**
+ * Sets the device's or application's time zone using a specific SDK method.
+ *
+ * This function is a wrapper around an assumed SDK call: `com.solum.display.manager.TimeZone.setTimeZone`.
+ * The actual behavior of this SDK call (e.g., whether it affects the entire system or just the app,
+ * and whether a restart or specific permissions are needed) depends on the SDK's implementation.
+ *
+ * @param context The application context, often required by SDK methods.
+ * @param timeZoneId The ID string of the time zone to set (e.g., "America/New_York", "Europe/London").
+ */
+private fun setDeviceTimeZoneWithSDK(context: Context, timeZoneId: String) {
+    // Call the proprietary SDK method to set the time zone.
+    com.solum.display.manager.TimeZone.setTimeZone(context, timeZoneId)
+}
+
+// How it might be called when a time zone is selected in the UI:
+ setDeviceTimeZoneWithSDK(context, selectedTimeZoneId)
+```
+
+### How to Find in Project
+The full implementation for this example can be found in the project at:
+[ChangeTimeZoneExample.kt](https://github.com/solum-signage-system/solum-signage-example/blob/main/app/src/main/java/com/solum/display/example/example/ChangeTimeZoneExample.kt)
+
+---
